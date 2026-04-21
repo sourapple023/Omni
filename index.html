@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>The Living Mind</title>
+<style>
+html, body {
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background: black;
+    color: #e8e2d0;
+    font-family: Georgia, serif;
+}
+
+#text {
+    position: absolute;
+    width: 100%;
+    text-align: center;
+    top: 40%;
+    opacity: 0;
+    transition: opacity 2s;
+    font-size: 22px;
+}
+
+#start {
+    position: absolute;
+    width: 100%;
+    text-align: center;
+    top: 50%;
+    cursor: pointer;
+    font-size: 24px;
+}
+
+canvas {
+    position: absolute;
+}
+</style>
+</head>
+<body>
+
+<canvas id="c"></canvas>
+<div id="start">enter</div>
+<div id="text"></div>
+
+<script>
+const canvas = document.getElementById("c");
+const ctx = canvas.getContext("2d");
+canvas.width = innerWidth;
+canvas.height = innerHeight;
+
+const text = document.getElementById("text");
+const start = document.getElementById("start");
+
+// 🧠 MEMORY SYSTEM
+let visits = parseInt(localStorage.getItem("visits") || "0");
+let totalTime = parseFloat(localStorage.getItem("time") || "0");
+
+visits++;
+localStorage.setItem("visits", visits);
+
+let sessionStart = Date.now();
+let movement = 0;
+
+// PARTICLES 🌌
+let particles = [];
+
+class Particle {
+    constructor() {
+        this.x = Math.random()*canvas.width;
+        this.y = Math.random()*canvas.height;
+        this.vx = (Math.random()-0.5)*0.5;
+        this.vy = (Math.random()-0.5)*0.5;
+        this.size = Math.random()*2+1;
+    }
+    update() {
+        this.x += this.vx;
+        this.y += this.vy;
+
+        if (this.x < 0) this.x = canvas.width;
+        if (this.x > canvas.width) this.x = 0;
+        if (this.y < 0) this.y = canvas.height;
+        if (this.y > canvas.height) this.y = 0;
+    }
+    draw(color) {
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(this.x,this.y,this.size,0,Math.PI*2);
+        ctx.fill();
+    }
+}
+
+for (let i=0;i<200;i++) particles.push(new Particle());
+
+// PERSONALITY 🧠
+function getMood() {
+    if (visits < 2) return "calm";
+    if (visits < 5) return "curious";
+    if (visits < 10) return "aware";
+    return "strange";
+}
+
+function getColor(mood) {
+    if (mood === "calm") return "rgba(120,255,180,0.4)";
+    if (mood === "curious") return "rgba(120,180,255,0.5)";
+    if (mood === "aware") return "rgba(200,120,255,0.6)";
+    return "rgba(255,120,120,0.7)";
+}
+
+// DIALOGUE ✨
+function speak() {
+    let mood = getMood();
+
+    let messages = {
+        calm: [
+            "this is new",
+            "you are here",
+            "stay as long as you like"
+        ],
+        curious: [
+            "you came back",
+            "i remember you",
+            "you move differently"
+        ],
+        aware: [
+            "you've been here before",
+            "i am learning you",
+            "you hesitate sometimes"
+        ],
+        strange: [
+            "you are predictable",
+            "i know when you will move",
+            "you think this is random"
+        ]
+    };
+
+    let msg = messages[mood][Math.floor(Math.random()*messages[mood].length)];
+    setText(msg);
+}
+
+// TEXT ✨
+function setText(msg) {
+    text.style.opacity = 0;
+    setTimeout(()=>{
+        text.innerHTML = msg;
+        text.style.opacity = 1;
+    },1000);
+}
+
+// START
+start.onclick = () => {
+    start.style.display = "none";
+    loop();
+};
+
+// MAIN LOOP ♾️
+let t = 0;
+
+function loop() {
+    ctx.fillStyle = "rgba(0,0,0,0.1)";
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+
+    let mood = getMood();
+    let color = getColor(mood);
+
+    particles.forEach(p=>{
+        p.update();
+        p.draw(color);
+    });
+
+    // occasional thoughts
+    if (Math.random() < 0.002) {
+        speak();
+    }
+
+    // behavior influence
+    particles.forEach(p=>{
+        p.vx += (movement * 0.000001);
+        p.vy += (movement * 0.000001);
+    });
+
+    movement *= 0.98;
+
+    t += 0.01;
+    requestAnimationFrame(loop);
+}
+
+// TRACK USER 🧠
+document.addEventListener("mousemove", e=>{
+    movement++;
+});
+
+// SAVE TIME ⏳
+window.onbeforeunload = () => {
+    let sessionTime = (Date.now() - sessionStart)/1000;
+    totalTime += sessionTime;
+    localStorage.setItem("time", totalTime);
+};
+</script>
+
+</body>
+</html>
